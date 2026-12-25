@@ -1,6 +1,6 @@
 # Cortex
 
-Cortex is a small, deliberately destructive file corrupter with a Tkinter GUI. Pick a file, choose a hex offset range and a range of byte values, and overwrite the selected bytes in place with random values from that range.
+Cortex is a small, deliberately destructive file corrupter. Pick a file, choose a hex offset range and a range of byte values, and overwrite the selected bytes in place with random values from that range.
 
 > **Warning:** Cortex writes directly to the file you choose. Use it on copies, test files, or saves you can afford to lose. A backup is kept by default, but keep your own copy of anything important.
 
