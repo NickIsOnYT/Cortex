@@ -1,57 +1,66 @@
 # Cortex
 
-A small, deliberately destructive file corrupter with a Tkinter GUI.
+Cortex is a small, deliberately destructive file corrupter with a Tkinter GUI. Pick a file, choose a hex offset range and a range of byte values, and overwrite the selected bytes in place with random values from that range.
 
-Pick a file, choose an inclusive hex offset range, choose a range of byte values, and hit **Randomize values**. Cortex overwrites the selected bytes in place with random values from the chosen range.
+> **Warning:** Cortex writes directly to the file you choose. Use it on copies, test files, or saves you can afford to lose. A backup is kept by default, but keep your own copy of anything important.
 
-## Run
+## Getting started
 
-Requires Python 3.10+ with Tkinter (bundled with the official Windows/macOS installers; on Debian/Ubuntu install `python3-tk`).
+Cortex needs **Python 3.10 or newer** with **Tkinter**. It uses only the Python standard library, so there are no extra packages to install.
 
 ### Windows
 
-- **Easiest:** double-click `run.bat`. It finds a suitable Python, checks Tkinter, installs anything listed in `requirements.txt`, and launches `cortex.pyw` with `pythonw.exe` so no console window is left open.
-- **Console-less launcher:** `cortex.pyw` starts Cortex without a console window. Double-click it if `.pyw` files are associated with Python, or run `pyw cortex.pyw` / `pythonw cortex.pyw`.
-- **From a terminal:** `python cortex.py`.
+1. Install Python from [python.org](https://www.python.org/downloads/) if you don't already have it. The default installer includes Tkinter; tick **Add python.exe to PATH** during setup.
+2. Double-click **`run.bat`**.
 
-`requirements.txt` currently lists no third-party packages because Cortex uses only the standard library. `run.bat` still runs `pip install -r requirements.txt` every time, so any packages added there later will be downloaded and installed automatically.
+`run.bat` finds a suitable Python, checks that Tkinter is available, installs anything listed in `requirements.txt` (currently nothing), and starts Cortex without leaving a console window open.
 
-### Other platforms
+You can also start Cortex from a terminal with `python cortex.py`, or double-click `cortex.pyw` if `.pyw` files are associated with Python on your machine.
+
+### macOS and Linux
 
 ```sh
 python cortex.py
 ```
 
-## How it works
-
-- **Offset range**: hex positions in the file. Both the start and end offset are inclusive, so `0x0` to `0x1F` changes 32 bytes. Selecting a file fills in the whole file by default.
-- **Value range**: the minimum and maximum byte values to write, between `0x00` and `0xFF`. Every selected byte becomes a random value in that range. Set both to the same value to overwrite the range with one repeating byte.
-- Hex fields accept an optional `0x` prefix (for example `0x1F`, `1F`, or `0xFF_FF`).
-- **Settings** (button in the top-right corner) opens a separate settings window:
-  - **File size**: choose **Bytes**, **KB**, **MB**, or **GB** for the file size readout (1 KB = 1,024 bytes). This only changes the display; corruption always works in bytes.
-  - **Backup**: **Keep a backup of the original (.bak)** is on by default. It copies the file to `<name>.bak` before writing; if that name already exists, Cortex uses `<name>.bak.1`, `.2`, and so on. Turning the backup option off asks for confirmation before overwriting.
-  - **Open with**: **Choose program...** picks the program (an `.exe` on Windows) used by **Open**, and **Use default** resets to the system default program.
-- Settings apply immediately and are kept for the current session.
-- The file size never changes. The UI stays responsive on large files and shows errors in red.
-- On Windows the title bar is drawn dark and shows the Cortex name and icon; the main window content itself stays unbranded.
-- **View hex** opens a scrollable hex dump of the selected file (16 bytes per row, 512 bytes per page). Use the mouse wheel or drag the scrollbar to scroll through the file, type a hex offset and press **Go** to jump, use **Previous** / **Next** (or Page Up / Page Down) to change pages, and **Refresh** to reload after corrupting the file.
-- **Open** launches the file with the system default program, or with the program chosen under **Settings → Open with**.
-
-## Files
-
-- `cortex.py` - core corruption logic and the Tkinter GUI
-- `cortex.pyw` - console-less Windows launcher
-- `run.bat` - Windows launcher that installs requirements, then starts `cortex.pyw`
-- `requirements.txt` - pip requirements (currently none; standard library only)
-- `test_cortex.py` - unit tests for the core logic
-- `Logo.png`, `Logo.ico` - Cortex logo, used for the window icon and title bar
-
-## Warning
-
-Cortex writes straight to the file you choose. It is meant for copies, test files, and save files you can afford to lose. Backups are on by default for a reason.
-
-## Tests
+On Debian or Ubuntu, install Tkinter first if needed:
 
 ```sh
-python -m unittest -v
+sudo apt install python3-tk
 ```
+
+## How to use Cortex
+
+1. **Choose a file.** Click **Browse...** and pick the file to corrupt. Cortex fills in the whole file as the default range and shows the file size and last offset at the top of the target file card. Empty files cannot be corrupted.
+2. **Set the offset range.** Enter a **Start offset** and an **End offset**. Both are inclusive, so `0x0` to `0x1F` changes 32 bytes. Offsets are hexadecimal and accept an optional `0x` prefix; `1F`, `0x1F`, and `0xFF_FF` are all valid.
+3. **Set the value range.** Enter a **Min value** and **Max value** between `0x00` and `0xFF`. Every selected byte is replaced with a random value in that range. Set both fields to the same value to fill the range with one repeating byte.
+4. **Click Randomize values.** Cortex overwrites the selected bytes in place. The file size never changes.
+
+The status line in the top-left corner shows progress and results. Range summaries and validation messages update as you type, and error messages appear in red.
+
+## Backups and safety
+
+- **Keep a backup of the original (.bak)** is on by default. Before writing, Cortex copies the file to `<name>.bak` in the same folder.
+- If that backup name is already taken, Cortex uses `<name>.bak.1`, `<name>.bak.2`, and so on, so older backups are not overwritten.
+- If you turn the backup option off, Cortex asks for confirmation before overwriting the file.
+- With no backup, corruption cannot be undone.
+- Cortex will not close the window while it is still writing to a file.
+
+## Settings
+
+Click **Settings** in the top-right corner to open the settings window. Close it to return to the main window.
+
+- **File size**: choose **Bytes**, **KB**, **MB**, or **GB** for the file size readout (`1 KB = 1,024 bytes`). This only changes how the size is displayed; Cortex always corrupts the exact byte range you enter.
+- **Backup**: turn the automatic `.bak` backup on or off.
+- **Open with**: **Choose program...** picks the program used by the **Open** button, and **Use default** switches back to the system default program. Choosing a program here does not open the file by itself.
+
+Settings take effect immediately and last until you close Cortex; they are not saved between launches.
+
+## Viewing and opening files
+
+- **View hex** opens a separate window with a scrollable hex dump of the selected file, 16 bytes per row. Use the mouse wheel or the scrollbar to scroll, type an offset and press **Go** to jump, use **Previous** / **Next** or Page Up / Page Down to change pages, and **Refresh** to reload the file after corrupting it. Press **Esc** to close the viewer.
+- **Open** launches the selected file with the system default program, or with the program you chose under **Settings → Open with**.
+
+## Technical details
+
+Architecture, internals, launcher details, tests, and development notes live in [TECHNICAL.md](TECHNICAL.md).
