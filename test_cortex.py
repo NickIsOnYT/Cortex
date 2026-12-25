@@ -167,5 +167,84 @@ class CorruptFileTests(unittest.TestCase):
             cortex.corrupt_file(self.dir, 0, 0, backup=True)
 
 
+class FormatHexdumpTests(unittest.TestCase):
+    def test_empty_data_gives_empty_string(self) -> None:
+        self.assertEqual(cortex.format_hexdump(b""), "")
+
+    def test_full_row_layout(self) -> None:
+        data = bytes(range(0x20, 0x30))
+        line = cortex.format_hexdump(data, 0x100)
+        self.assertEqual(
+            line,
+            "00000100  20 21 22 23 24 25 26 27  28 29 2A 2B 2C 2D 2E 2F  "
+            "| !\"#$%&'()*+,-./|",
+        )
+
+    def test_partial_row_pads_hex_columns_and_escapes_ascii(self) -> None:
+        line = cortex.format_hexdump(b"\x00A\x7f\xffB", 0x20)
+        expected = f"00000020  {'00 41 7F FF 42':<23}  {'':<23}  |.A..B|"
+        self.assertEqual(line, expected)
+        self.assertEqual(len(line[10:58]), 48)
+
+    def test_rows_advance_by_sixteen_bytes(self) -> None:
+        lines = cortex.format_hexdump(b"A" * 17, 0x1000).splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0].startswith("00001000  41 41 41 41 41 41 41 41  41 41 41 41 41 41 41 41"))
+        self.assertTrue(lines[1].startswith("00001010  41"))
+        self.assertTrue(lines[1].endswith("  |A|"))
+
+
+class FormatSizeTests(unittest.TestCase):
+    def test_bytes(self) -> None:
+        self.assertEqual(cortex.format_size(0), "0 bytes")
+        self.assertEqual(cortex.format_size(1, "bytes"), "1 byte")
+        self.assertEqual(cortex.format_size(1_536, "bytes"), "1,536 bytes")
+
+    def test_kilobytes_megabytes_and_gigabytes_use_1024(self) -> None:
+        self.assertEqual(cortex.format_size(1_024, "KB"), "1.00 KB")
+        self.assertEqual(cortex.format_size(1_536, "KB"), "1.50 KB")
+        self.assertEqual(cortex.format_size(1_048_576, "KB"), "1,024.00 KB")
+        self.assertEqual(cortex.format_size(1_048_576, "MB"), "1.00 MB")
+        self.assertEqual(cortex.format_size(1_073_741_824, "MB"), "1,024.00 MB")
+        self.assertEqual(cortex.format_size(1_073_741_824, "GB"), "1.00 GB")
+        self.assertEqual(cortex.format_size(0, "MB"), "0 MB")
+        self.assertEqual(cortex.format_size(0, "GB"), "0 GB")
+
+    def test_tiny_nonzero_sizes_do_not_round_to_zero(self) -> None:
+        self.assertEqual(cortex.format_size(40, "KB"), "0.04 KB")
+        self.assertEqual(cortex.format_size(1_536, "MB"), "0.001 MB")
+        self.assertEqual(cortex.format_size(1_536, "GB"), "0.000001 GB")
+        self.assertEqual(cortex.format_size(2, "MB"), "0.000002 MB")
+        self.assertEqual(cortex.format_size(1, "MB"), "<0.000001 MB")
+        self.assertEqual(cortex.format_size(1, "GB"), "<0.000001 GB")
+
+    def test_rejects_bad_input(self) -> None:
+        with self.assertRaises(ValueError):
+            cortex.format_size(-1, "KB")
+        with self.assertRaises(ValueError):
+            cortex.format_size(10, "TB")
+
+
+class MaxHexOffsetTests(unittest.TestCase):
+    def test_small_or_empty_files_do_not_scroll(self) -> None:
+        self.assertEqual(cortex.max_hex_offset(0, 512), 0)
+        self.assertEqual(cortex.max_hex_offset(100, 512), 0)
+        self.assertEqual(cortex.max_hex_offset(512, 512), 0)
+
+    def test_exact_pages_stop_on_a_page_boundary(self) -> None:
+        self.assertEqual(cortex.max_hex_offset(0x600, 0x200), 0x400)
+        self.assertEqual(cortex.max_hex_offset(0x400, 0x200), 0x200)
+
+    def test_partial_last_page_stays_row_aligned_and_reaches_eof(self) -> None:
+        self.assertEqual(cortex.max_hex_offset(0x655, 0x200), 0x460)
+        self.assertEqual(cortex.max_hex_offset(0x201, 0x200), 0x10)
+        self.assertEqual(cortex.max_hex_offset(0x210, 0x200), 0x10)
+        for size in range(513, 1200, 7):
+            offset = cortex.max_hex_offset(size, 512)
+            self.assertEqual(offset % 16, 0)
+            self.assertLess(offset, size)
+            self.assertGreater(offset + 512, size - 16)
+
+
 if __name__ == "__main__":
     unittest.main()

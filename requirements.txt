@@ -1,0 +1,5 @@
+# Cortex runtime requirements.
+#
+# Cortex currently uses only the Python standard library, so there is nothing
+# to download yet. Add third-party packages here (one per line) if needed;
+# run.bat installs them with pip before launching the app.
